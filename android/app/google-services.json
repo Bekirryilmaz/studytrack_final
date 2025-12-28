@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "42242836244",
+    "project_id": "studytrack-app-76e44",
+    "storage_bucket": "studytrack-app-76e44.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:42242836244:android:0444a72f6986a56ee9a401",
+        "android_client_info": {
+          "package_name": "com.example.studytrack"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDja1eVskq85Piz2EsOc0GkfHZkazLafwA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

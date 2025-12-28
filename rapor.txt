@@ -1,0 +1,195 @@
+================================================================================
+                           STUDYTRACK - PROJE RAPORU
+================================================================================
+
+1. PROJENİN AMACI
+--------------------------------------------------------------------------------
+StudyTrack, üniversite öğrencileri için geliştirilmiş bir çalışma süresi takip
+ve motivasyon uygulamasıdır. 
+
+Temel amaçlar:
+- Öğrencilerin günlük çalışma sürelerini takip etmelerini sağlamak
+- Zamanlayıcı ile çalışma oturumlarını kaydetmek
+- Günlük hedefler belirleyip ilerlemeyi görselleştirmek
+- Son 7 günlük çalışma istatistiklerini grafiklerle sunmak
+- Topluluk özelliği ile öğrencilerin birbirlerini motive etmesini sağlamak
+- Profil yönetimi ve kişiselleştirme imkanı sunmak
+
+
+2. KULLANILAN TEKNOLOJİLER
+--------------------------------------------------------------------------------
+
+FRAMEWORK:
+- Flutter (Dart programlama dili)
+
+BACKEND / VERİTABANI:
+- Firebase Authentication (Kullanıcı kimlik doğrulama)
+- Cloud Firestore (NoSQL veritabanı)
+- Firebase Storage (Dosya/resim depolama)
+
+STATE MANAGEMENT:
+- Provider (basit ve etkili state yönetimi)
+
+KULLANILAN PAKETLER:
+- firebase_core: ^2.24.2         (Firebase başlatma)
+- firebase_auth: ^4.16.0         (Kimlik doğrulama)
+- cloud_firestore: ^4.14.0       (Veritabanı)
+- firebase_storage: ^11.6.0      (Dosya depolama)
+- provider: ^6.1.1               (State management)
+- fl_chart: ^0.66.0              (Grafikler)
+- image_picker: ^1.0.7           (Resim seçme)
+- intl: ^0.18.1                  (Tarih formatlama)
+
+
+3. FIRESTORE VERİ MODELİ
+--------------------------------------------------------------------------------
+
+KOLEKSIYON: users
+--------------------------------------------------------------------------------
+Alan Adı          | Tip           | Açıklama
+------------------|---------------|------------------------------------------
+name              | String        | Kullanıcı adı soyadı
+email             | String        | Email adresi
+profilePic        | String?       | Profil fotoğrafı URL'i (nullable)
+dailyGoalMin      | Number        | Günlük hedef (dakika cinsinden)
+createdAt         | Timestamp     | Hesap oluşturma tarihi
+
+
+KOLEKSIYON: study_sessions
+--------------------------------------------------------------------------------
+Alan Adı          | Tip           | Açıklama
+------------------|---------------|------------------------------------------
+userId            | String        | Kullanıcı ID'si (users collection ref)
+lessonName        | String        | Çalışılan ders adı
+durationMin       | Number        | Çalışma süresi (dakika)
+date              | Timestamp     | Çalışma tarihi ve saati
+
+
+KOLEKSIYON: posts
+--------------------------------------------------------------------------------
+Alan Adı          | Tip           | Açıklama
+------------------|---------------|------------------------------------------
+userId            | String        | Paylaşan kullanıcının ID'si
+username          | String        | Kullanıcı adı (görüntüleme için)
+message           | String        | Post mesaj içeriği
+imageUrl          | String?       | Post görseli URL'i (nullable)
+timestamp         | Timestamp     | Paylaşım tarihi ve saati
+
+
+4. KURULUM VE ÇALIŞTIRMA ADIMLARI
+--------------------------------------------------------------------------------
+
+ADIM 1: Flutter Kurulumu
+------------------------
+- Flutter SDK'yı https://flutter.dev adresinden indirin
+- PATH ortam değişkenine Flutter'ı ekleyin
+- Terminalde "flutter doctor" komutu ile kurulumu doğrulayın
+
+ADIM 2: Firebase Projesi Oluşturma
+----------------------------------
+1. Firebase Console'a gidin: https://console.firebase.google.com
+2. Yeni proje oluşturun (örn: "studytrack-app")
+3. Authentication > Sign-in method'dan "Email/Password" etkinleştirin
+4. Firestore Database oluşturun (Test mode ile başlayabilirsiniz)
+5. Storage oluşturun
+
+ADIM 3: Firebase'i Flutter Projesine Bağlama
+--------------------------------------------
+Android için:
+1. Firebase Console'da Android uygulaması ekleyin
+2. Package name: com.example.studytrack (veya kendi paketiniz)
+3. google-services.json dosyasını indirin
+4. android/app/ klasörüne kopyalayın
+
+iOS için:
+1. Firebase Console'da iOS uygulaması ekleyin
+2. Bundle ID girin
+3. GoogleService-Info.plist dosyasını indirin
+4. ios/Runner/ klasörüne kopyalayın
+
+ADIM 4: Bağımlılıkları Yükleme
+------------------------------
+Terminalde proje klasöründe:
+> flutter pub get
+
+ADIM 5: Uygulamayı Çalıştırma
+-----------------------------
+> flutter run
+
+veya belirli bir cihazda:
+> flutter run -d chrome      (Web için)
+> flutter run -d emulator    (Android emülatör)
+
+
+5. PROJE DOSYA YAPISI
+--------------------------------------------------------------------------------
+
+studytrack/
+├── lib/
+│   ├── main.dart                    # Uygulama giriş noktası
+│   ├── auth_wrapper.dart            # Auth durumu yönetimi
+│   │
+│   ├── models/
+│   │   ├── app_user.dart            # Kullanıcı modeli
+│   │   ├── study_session.dart       # Çalışma oturumu modeli
+│   │   └── post.dart                # Topluluk postu modeli
+│   │
+│   ├── services/
+│   │   ├── auth_service.dart        # Firebase Auth işlemleri
+│   │   ├── database_service.dart    # Firestore işlemleri
+│   │   └── storage_service.dart     # Firebase Storage işlemleri
+│   │
+│   └── screens/
+│       ├── login_screen.dart        # Giriş ekranı
+│       ├── register_screen.dart     # Kayıt ekranı
+│       ├── home_screen.dart         # Ana ekran (Navigation)
+│       ├── dashboard_screen.dart    # Dashboard
+│       ├── timer_screen.dart        # Zamanlayıcı
+│       ├── statistics_screen.dart   # İstatistikler
+│       ├── community_screen.dart    # Topluluk
+│       └── profile_screen.dart      # Profil
+│
+├── android/
+│   └── app/
+│       └── google-services.json     # Firebase Android config
+│
+├── pubspec.yaml                     # Bağımlılıklar
+└── rapor.txt                        # Bu dosya
+
+
+6. ÖNEMLİ NOTLAR
+--------------------------------------------------------------------------------
+
+Firebase Security Rules:
+- Firestore ve Storage için güvenlik kurallarını production'a geçmeden
+  önce düzenlemeniz önerilir.
+
+Örnek Firestore Kuralları:
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Kullanıcılar sadece kendi verilerine erişebilir
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Çalışma oturumları
+    match /study_sessions/{sessionId} {
+      allow read, write: if request.auth != null && 
+                          request.auth.uid == resource.data.userId;
+      allow create: if request.auth != null;
+    }
+    
+    // Postlar herkese açık okuma, sadece giriş yapmışlar yazabilir
+    match /posts/{postId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+  }
+}
+```
+
+================================================================================
+                              RAPOR SONU
+================================================================================

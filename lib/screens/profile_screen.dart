@@ -5,6 +5,7 @@ import '../services/auth_service.dart';
 import '../services/database_service.dart';
 import '../services/storage_service.dart';
 import '../models/app_user.dart';
+import 'goals_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -23,7 +24,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _isSaving = false;
 
   final _nameController = TextEditingController();
-  final _goalController = TextEditingController();
+  final _departmentController = TextEditingController();
+  final _gradeController = TextEditingController();
 
   @override
   void initState() {
@@ -34,7 +36,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void dispose() {
     _nameController.dispose();
-    _goalController.dispose();
+    _departmentController.dispose();
+    _gradeController.dispose();
     super.dispose();
   }
 
@@ -50,7 +53,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           setState(() {
             _user = user;
             _nameController.text = user.name;
-            _goalController.text = user.dailyGoalMin.toString();
+            _departmentController.text = user.department ?? '';
+            _gradeController.text = user.grade ?? '';
             _isLoading = false;
           });
         }
@@ -76,17 +80,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return;
     }
 
-    int? goal = int.tryParse(_goalController.text);
-    if (goal == null || goal < 1 || goal > 720) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Hedef 1-720 dakika arasında olmalı'),
-          backgroundColor: Colors.orange,
-        ),
-      );
-      return;
-    }
-
     setState(() => _isSaving = true);
 
     try {
@@ -94,7 +87,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (userId != null) {
         String? error = await _databaseService.updateUser(userId, {
           'name': _nameController.text.trim(),
-          'dailyGoalMin': goal,
+          'department': _departmentController.text.trim().isEmpty 
+              ? null 
+              : _departmentController.text.trim(),
+          'grade': _gradeController.text.trim().isEmpty 
+              ? null 
+              : _gradeController.text.trim(),
         });
 
         if (mounted) {
@@ -103,13 +101,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
               SnackBar(content: Text(error), backgroundColor: Colors.red),
             );
           } else {
+            // Immediately update local state
+            setState(() {
+              _user = _user?.copyWith(
+                name: _nameController.text.trim(),
+                department: _departmentController.text.trim().isEmpty 
+                    ? null 
+                    : _departmentController.text.trim(),
+                grade: _gradeController.text.trim().isEmpty 
+                    ? null 
+                    : _gradeController.text.trim(),
+              );
+            });
+            
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('Profil güncellendi!'),
                 backgroundColor: Colors.green,
               ),
             );
-            _loadUserData();
           }
         }
       }
@@ -176,18 +186,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
           });
 
           if (mounted) {
+            // Immediately update local state with new profile picture
+            setState(() {
+              _user = _user?.copyWith(profilePic: downloadUrl);
+              _isSaving = false;
+            });
+            
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('Profil fotoğrafı güncellendi!'),
                 backgroundColor: Colors.green,
               ),
             );
-            _loadUserData();
+          }
+        } else {
+          if (mounted) {
+            setState(() => _isSaving = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Fotoğraf yüklenemedi. Lütfen tekrar deneyin.'),
+                backgroundColor: Colors.red,
+              ),
+            );
           }
         }
       }
     } catch (e) {
       if (mounted) {
+        setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Fotoğraf yüklenemedi: $e'),
@@ -196,8 +222,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
       }
     }
-
-    setState(() => _isSaving = false);
   }
 
   Future<void> _signOut() async {
@@ -277,14 +301,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 8),
 
                   Text(
+                    _user?.name ?? '',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
                     _user?.email ?? '',
                     style: TextStyle(
                       color: Colors.grey[600],
                       fontSize: 14,
                     ),
                   ),
-                  const SizedBox(height: 32),
+                  if (_user?.department != null || _user?.grade != null) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (_user?.department != null)
+                          Chip(
+                            avatar: const Icon(Icons.school, size: 16),
+                            label: Text(_user!.department!),
+                            backgroundColor: Colors.blue.withOpacity(0.1),
+                          ),
+                        if (_user?.department != null && _user?.grade != null)
+                          const SizedBox(width: 8),
+                        if (_user?.grade != null)
+                          Chip(
+                            avatar: const Icon(Icons.grade, size: 16),
+                            label: Text(_user!.grade!),
+                            backgroundColor: Colors.green.withOpacity(0.1),
+                          ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 24),
 
+                  // Kullanıcı Bilgileri Kartı
                   Card(
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -294,12 +349,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Profil Bilgileri',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
+                          Row(
+                            children: [
+                              Icon(Icons.person_outline, color: Theme.of(context).primaryColor),
+                              const SizedBox(width: 8),
+                              const Text(
+                                'Profil Bilgileri',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 16),
 
@@ -314,13 +375,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           const SizedBox(height: 16),
 
                           TextField(
-                            controller: _goalController,
-                            keyboardType: TextInputType.number,
+                            controller: _departmentController,
                             decoration: const InputDecoration(
-                              labelText: 'Günlük Hedef (dakika)',
-                              prefixIcon: Icon(Icons.flag_outlined),
+                              labelText: 'Bölüm',
+                              prefixIcon: Icon(Icons.school_outlined),
                               border: OutlineInputBorder(),
-                              helperText: '1-720 dakika arası',
+                              hintText: 'Örn: Bilgisayar Mühendisliği',
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+
+                          TextField(
+                            controller: _gradeController,
+                            decoration: const InputDecoration(
+                              labelText: 'Sınıf',
+                              prefixIcon: Icon(Icons.grade_outlined),
+                              border: OutlineInputBorder(),
+                              hintText: 'Örn: 3. Sınıf',
                             ),
                           ),
                           const SizedBox(height: 24),
@@ -343,6 +414,62 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Hedefler Kartı
+                  Card(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const GoalsScreen()),
+                        ).then((_) => _loadUserData());
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.blue.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(Icons.flag_rounded, color: Colors.blue),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Çalışma Hedeflerim',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Günlük: ${_user?.dailyGoalMin ?? 120} dk | Haftalık: ${_user?.weeklyGoalMin ?? 600} dk',
+                                    style: TextStyle(
+                                      color: Colors.grey[600],
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right, color: Colors.grey),
+                          ],
+                        ),
                       ),
                     ),
                   ),

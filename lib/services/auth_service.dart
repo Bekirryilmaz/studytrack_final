@@ -60,12 +60,20 @@ class AuthService {
       return _handleAuthError(e.code);
     } catch (e) {
       String errorMsg = e.toString();
-      if (errorMsg.contains('user-not-found')) {
-        return 'Bu email ile kayıtlı kullanıcı bulunamadı.';
+      if (errorMsg.contains('user-not-found') || errorMsg.contains('INVALID_LOGIN_CREDENTIALS')) {
+        return 'Bu e-posta ile kayıtlı kullanıcı bulunamadı.';
       } else if (errorMsg.contains('wrong-password')) {
-        return 'Şifre yanlış.';
+        return 'E-posta veya şifre hatalı. Lütfen tekrar deneyin.';
+      } else if (errorMsg.contains('invalid-credential') || errorMsg.contains('INVALID_LOGIN_CREDENTIALS')) {
+        return 'E-posta veya şifre hatalı. Lütfen bilgilerinizi kontrol edin.';
+      } else if (errorMsg.contains('user-disabled')) {
+        return 'Bu hesap devre dışı bırakılmış. Destek ile iletişime geçin.';
+      } else if (errorMsg.contains('too-many-requests')) {
+        return 'Çok fazla başarısız deneme. Lütfen birkaç dakika bekleyin.';
+      } else if (errorMsg.contains('network-request-failed')) {
+        return 'İnternet bağlantınızı kontrol edin.';
       }
-      return 'Giriş yapılamadı: $errorMsg';
+      return 'Giriş yapılamadı. Lütfen tekrar deneyin.';
     }
   }
 
@@ -89,19 +97,23 @@ class AuthService {
       case 'weak-password':
         return 'Şifre çok zayıf. En az 6 karakter olmalı.';
       case 'email-already-in-use':
-        return 'Bu email adresi zaten kullanılıyor.';
+        return 'Bu e-posta adresi zaten kullanılıyor.';
       case 'invalid-email':
-        return 'Geçersiz email adresi.';
+        return 'Geçersiz e-posta adresi formatı.';
       case 'user-not-found':
-        return 'Bu email ile kayıtlı kullanıcı bulunamadı.';
+        return 'Bu e-posta ile kayıtlı kullanıcı bulunamadı.';
       case 'wrong-password':
-        return 'Şifre yanlış.';
+        return 'E-posta veya şifre hatalı. Lütfen tekrar deneyin.';
+      case 'invalid-credential':
+        return 'E-posta veya şifre hatalı. Lütfen bilgilerinizi kontrol edin.';
       case 'user-disabled':
-        return 'Bu hesap devre dışı bırakılmış.';
+        return 'Bu hesap devre dışı bırakılmış. Destek ile iletişime geçin.';
       case 'too-many-requests':
-        return 'Çok fazla deneme yaptınız. Lütfen bekleyin.';
+        return 'Çok fazla başarısız deneme. Lütfen birkaç dakika bekleyin.';
+      case 'network-request-failed':
+        return 'İnternet bağlantınızı kontrol edin.';
       default:
-        return 'Bir hata oluştu: $code';
+        return 'Giriş yapılamadı. Lütfen tekrar deneyin.';
     }
   }
 }

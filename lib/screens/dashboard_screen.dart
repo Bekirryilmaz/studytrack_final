@@ -3,6 +3,8 @@ import '../services/auth_service.dart';
 import '../services/database_service.dart';
 import '../models/app_user.dart';
 import '../models/study_session.dart';
+import 'home_screen.dart';
+import 'goals_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -280,16 +282,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 icon: Icons.play_circle_rounded,
                 label: 'Çalışmaya Başla',
                 color: const Color(0xFF4CAF50),
-                tabIndex: 1,
+                onTap: () => _navigateToTab(1),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: _buildActionButton(
-                icon: Icons.insights_rounded,
-                label: 'İstatistikler',
-                color: const Color(0xFFFF9800),
-                tabIndex: 2,
+                icon: Icons.flag_rounded,
+                label: 'Hedeflerim',
+                color: const Color(0xFF2196F3),
+                onTap: () => _navigateToGoals(),
               ),
             ),
           ],
@@ -299,19 +301,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             Expanded(
               child: _buildActionButton(
-                icon: Icons.forum_rounded,
-                label: 'Topluluk',
-                color: const Color(0xFF9C27B0),
-                tabIndex: 3,
+                icon: Icons.insights_rounded,
+                label: 'İstatistikler',
+                color: const Color(0xFFFF9800),
+                onTap: () => _navigateToTab(2),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: _buildActionButton(
-                icon: Icons.flag_rounded,
-                label: 'Hedef Belirle',
-                color: const Color(0xFF2196F3),
-                tabIndex: 4,
+                icon: Icons.forum_rounded,
+                label: 'Topluluk',
+                color: const Color(0xFF9C27B0),
+                onTap: () => _navigateToTab(3),
               ),
             ),
           ],
@@ -320,22 +322,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  void _navigateToTab(int index) {
+    final homeState = context.findAncestorStateOfType<HomeScreenState>();
+    homeState?.navigateToTab(index);
+  }
+
+  void _navigateToGoals() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const GoalsScreen()),
+    );
+  }
+
   Widget _buildActionButton({
     required IconData icon,
     required String label,
     required Color color,
-    required int tabIndex,
+    required VoidCallback onTap,
   }) {
     return GestureDetector(
-      onTap: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Alt menüden "$label" sekmesine gidin'),
-            duration: const Duration(seconds: 2),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      },
+      onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
         decoration: BoxDecoration(

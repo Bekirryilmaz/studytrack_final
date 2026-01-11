@@ -3,6 +3,7 @@ import 'package:fl_chart/fl_chart.dart';
 import '../services/auth_service.dart';
 import '../services/database_service.dart';
 import '../models/study_session.dart';
+import '../models/app_user.dart';
 import 'package:intl/intl.dart';
 
 class StatisticsScreen extends StatefulWidget {
@@ -19,6 +20,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   bool _isLoading = true;
   Map<String, int> _dailyTotals = {};
   List<StudySession> _recentSessions = [];
+  AppUser? _user;
+  int _todayMinutes = 0;
+  Map<String, int> _subjectTotals = {};
 
   @override
   void initState() {
@@ -32,6 +36,12 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     try {
       String? userId = _authService.currentUser?.uid;
       if (userId != null) {
+        // Kullanıcı bilgilerini al
+        AppUser? user = await _databaseService.getUser(userId);
+        
+        // Bugünün çalışma süresini al
+        int todayMin = await _databaseService.getTodayStudyMinutes(userId);
+
         // Son 7 günün toplamlarını al
         Map<String, int> totals =
             await _databaseService.getLast7DaysTotal(userId);
@@ -40,10 +50,20 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         List<StudySession> sessions =
             await _databaseService.getLast7DaysSessions(userId);
 
+        // Ders bazlı toplamları hesapla
+        Map<String, int> subjectTotals = {};
+        for (var session in sessions) {
+          subjectTotals[session.lessonName] = 
+              (subjectTotals[session.lessonName] ?? 0) + session.durationMin;
+        }
+
         if (mounted) {
           setState(() {
+            _user = user;
+            _todayMinutes = todayMin;
             _dailyTotals = totals;
             _recentSessions = sessions;
+            _subjectTotals = subjectTotals;
             _isLoading = false;
           });
         }
@@ -60,6 +80,19 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
   int _getTotalMinutes() {
     return _dailyTotals.values.fold(0, (sum, min) => sum + min);
+  }
+
+  double _getDailyGoalPercentage() {
+    if (_user == null || _user!.dailyGoalMin == 0) return 0;
+    double percentage = (_todayMinutes / _user!.dailyGoalMin) * 100;
+    return percentage > 100 ? 100 : percentage;
+  }
+
+  double _getWeeklyGoalPercentage() {
+    if (_user == null || _user!.weeklyGoalMin == 0) return 0;
+    int weeklyTotal = _getTotalMinutes();
+    double percentage = (weeklyTotal / _user!.weeklyGoalMin) * 100;
+    return percentage > 100 ? 100 : percentage;
   }
 
   String _formatDuration(int minutes) {
@@ -94,7 +127,13 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    _buildGoalProgressCard(),
+                    const SizedBox(height: 16),
+                    
                     _buildSummaryCard(),
+                    const SizedBox(height: 24),
+
+                    _buildSubjectSummary(),
                     const SizedBox(height: 24),
 
                     const Text(
@@ -122,6 +161,205 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 ),
               ),
             ),
+    );
+  }
+
+  Widget _buildGoalProgressCard() {
+    double dailyProgress = _getDailyGoalPercentage();
+    double weeklyProgress = _getWeeklyGoalPercentage();
+
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.flag_rounded, color: Theme.of(context).primaryColor),
+                const SizedBox(width: 8),
+                const Text(
+                  'Hedef Tamamlama',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            
+            // Günlük Hedef
+            Row(
+              children: [
+                const Icon(Icons.today, size: 20, color: Colors.blue),
+                const SizedBox(width: 8),
+                const Text('Günlük Hedef'),
+                const Spacer(),
+                Text(
+                  '%${dailyProgress.toInt()}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: dailyProgress >= 100 ? Colors.green : Colors.blue,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: dailyProgress / 100,
+                minHeight: 10,
+                backgroundColor: Colors.grey[200],
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  dailyProgress >= 100 ? Colors.green : Colors.blue,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '$_todayMinutes dk / ${_user?.dailyGoalMin ?? 120} dk',
+              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+            ),
+            const SizedBox(height: 16),
+            
+            // Haftalık Hedef
+            Row(
+              children: [
+                const Icon(Icons.date_range, size: 20, color: Colors.orange),
+                const SizedBox(width: 8),
+                const Text('Haftalık Hedef'),
+                const Spacer(),
+                Text(
+                  '%${weeklyProgress.toInt()}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: weeklyProgress >= 100 ? Colors.green : Colors.orange,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: weeklyProgress / 100,
+                minHeight: 10,
+                backgroundColor: Colors.grey[200],
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  weeklyProgress >= 100 ? Colors.green : Colors.orange,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${_getTotalMinutes()} dk / ${_user?.weeklyGoalMin ?? 600} dk',
+              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSubjectSummary() {
+    if (_subjectTotals.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    // En çok çalışılan dersleri sırala
+    var sortedSubjects = _subjectTotals.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    List<Color> colors = [
+      const Color(0xFF4CAF50),
+      const Color(0xFF2196F3),
+      const Color(0xFFFF9800),
+      const Color(0xFF9C27B0),
+      const Color(0xFFE91E63),
+      const Color(0xFF00BCD4),
+      const Color(0xFF795548),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Ders Bazlı Çalışma Süreleri',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          elevation: 2,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: sortedSubjects.asMap().entries.map((entry) {
+                int index = entry.key;
+                var subject = entry.value;
+                Color color = colors[index % colors.length];
+                int totalMin = _getTotalMinutes();
+                double percentage = totalMin > 0 ? (subject.value / totalMin) * 100 : 0;
+
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          subject.key,
+                          style: const TextStyle(fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: percentage / 100,
+                            minHeight: 8,
+                            backgroundColor: Colors.grey[200],
+                            valueColor: AlwaysStoppedAnimation<Color>(color),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      SizedBox(
+                        width: 70,
+                        child: Text(
+                          _formatDuration(subject.value),
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: color,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

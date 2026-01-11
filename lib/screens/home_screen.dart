@@ -4,15 +4,16 @@ import 'timer_screen.dart';
 import 'statistics_screen.dart';
 import 'community_screen.dart';
 import 'profile_screen.dart';
+import 'goals_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<HomeScreen> createState() => HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
 
   final List<Widget> _screens = const [
@@ -22,6 +23,17 @@ class _HomeScreenState extends State<HomeScreen> {
     CommunityScreen(),
     ProfileScreen(),
   ];
+
+  void navigateToTab(int index) {
+    setState(() => _currentIndex = index);
+  }
+
+  void navigateToGoals() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const GoalsScreen()),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
